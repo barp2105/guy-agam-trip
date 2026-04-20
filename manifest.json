@@ -1,0 +1,28 @@
+{
+  "name": "הטיול של גיא ואגם",
+  "short_name": "Guy&Agam",
+  "description": "תכנון הטיול לתאילנד ויפן",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#181210",
+  "theme_color": "#F0A030",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "he",
+  "categories": ["travel", "lifestyle"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

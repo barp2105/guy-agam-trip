@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Guy&Agam">
+  <meta name="theme-color" content="#181210">
+  <meta name="description" content="תכנון הטיול של גיא ואגם לתאילנד ויפן">
+  <title>הטיול של גיא ואגם ✈️</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-database-compat.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            warm: {
+              50: '#FBF7F2', 100: '#F0E4D4', 200: '#D4BFA0',
+              300: '#B8A088', 400: '#A08870', 500: '#7A6B5D',
+              600: '#5C4F42', 700: '#3D3228', 800: '#261E18',
+              900: '#181210', 950: '#100C08',
+            },
+            gold: { 400: '#FFD060', 500: '#F0A030', 600: '#D88820' },
+            thai: { DEFAULT: '#2DD4BF', dark: '#0D9488' },
+            japan: { DEFAULT: '#F472B6', dark: '#DB2777' },
+            paid: '#4ADE80',
+            pending: '#FB923C',
+            partial: '#FBBF24',
+          },
+          fontFamily: { rubik: ['Rubik', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Rubik', sans-serif;
+      background: #181210;
+      color: #FBF7F2;
+      margin: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      overscroll-behavior: none;
+      min-height: 100dvh;
+    }
+    input, textarea, select { font-size: 16px !important; font-family: 'Rubik', sans-serif; }
+
+    /* Hero floating emojis */
+    .float-emoji {
+      position: absolute;
+      animation: floatUp linear infinite;
+      opacity: 0;
+      pointer-events: none;
+      font-size: 1.5rem;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(40px) rotate(0deg) scale(0.7); }
+      15% { opacity: 0.7; }
+      85% { opacity: 0.5; }
+      100% { opacity: 0; transform: translateY(-80px) rotate(20deg) scale(1); }
+    }
+
+    /* Budget bar fill animation */
+    .budget-fill {
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Card entrance animation */
+    .card-enter {
+      animation: cardSlideIn 0.35s ease-out both;
+    }
+    @keyframes cardSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modal backdrop */
+    .modal-backdrop {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Modal slide up */
+    .modal-sheet {
+      animation: slideUp 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* Tab indicator */
+    .tab-active {
+      position: relative;
+    }
+    .tab-active::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      right: 0;
+      left: 0;
+      height: 3px;
+      background: #F0A030;
+      border-radius: 3px 3px 0 0;
+    }
+
+    /* FAB pulse */
+    .fab-pulse {
+      animation: fabPulse 2s ease-in-out infinite;
+    }
+    @keyframes fabPulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(240, 160, 48, 0.3); }
+      50% { box-shadow: 0 4px 30px rgba(240, 160, 48, 0.6); }
+    }
+
+    /* Pending pulse */
+    .pending-pulse {
+      animation: pendingGlow 2s ease-in-out infinite;
+    }
+    @keyframes pendingGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+    /* Smooth transitions */
+    .card-hover { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .card-hover:active { transform: scale(0.98); }
+
+    /* Grain overlay */
+    .grain::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 9999;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 128px;
+    }
+
+    /* Toast */
+    .toast-enter { animation: toastIn 0.3s ease; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="grain">
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- 🔥 Firebase — מלאו כאן את הפרטים מהמדריך למטה          -->
+  <!-- ════════════════════════════════════════════════════════ -->
+  <script>
+    var FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBPlC5hFswHtwGqlQYTlCQoFeYvVqEtWtY",
+      authDomain: "guy-agam.firebaseapp.com",
+      databaseURL: "https://guy-agam-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "guy-agam",
+      storageBucket: "guy-agam.firebasestorage.app",
+      messagingSenderId: "488994271876",
+      appId: "1:488994271876:web:ddf2f99c37eec49caf88d1",
+    };
+
+    var __fb_db = null;
+    var __fb_ok = false;
+    try {
+      if (FIREBASE_CONFIG.databaseURL) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        __fb_db = firebase.database();
+        __fb_ok = true;
+      }
+    } catch (e) { console.warn('Firebase init failed:', e); }
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback, useRef } = React;
+
+    // ─── Constants ────────────────────────────────────
+    const CATEGORIES = {
+      flight:     { icon: '✈️',  label: 'טיסה',     bg: 'bg-sky-500/10',    border: 'border-sky-500/30' },
+      hotel:      { icon: '🏨',  label: 'מלון',     bg: 'bg-violet-500/10', border: 'border-violet-500/30' },
+      attraction: { icon: '🎡',  label: 'אטרקציה',  bg: 'bg-emerald-500/10', border: 'border-emerald-500/30' },
+      food:       { icon: '🍜',  label: 'אוכל',     bg: 'bg-orange-500/10', border: 'border-orange-500/30' },
+      transport:  { icon: '🚃',  label: 'תחבורה',   bg: 'bg-blue-500/10',   border: 'border-blue-500/30' },
+    };
+
+    const DESTINATIONS = {
+      thailand: { label: 'תאילנד', flag: '🇹🇭', color: 'text-thai', bg: 'bg-thai/10', border: 'border-r-thai' },
+      japan:    { label: 'יפן',    flag: '🇯🇵', color: 'text-japan', bg: 'bg-japan/10', border: 'border-r-japan' },
+    };
+
+    const STATUS_MAP = {
+      paid:    { label: 'שולם ✓',  color: 'text-paid',    bg: 'bg-paid/15',    dot: 'bg-paid' },
+      pending: { label: 'ממתין',   color: 'text-pending', bg: 'bg-pending/15', dot: 'bg-pending' },
+      partial: { label: 'חלקי',    color: 'text-partial', bg: 'bg-partial/15', dot: 'bg-partial' },
+    };
+
+    const TABS = [
+      { id: 'all',       label: 'הכל',      icon: '📋' },
+      { id: 'timeline',  label: 'ציר זמן',  icon: '📅' },
+      { id: 'payments',  label: 'תשלומים',  icon: '💰' },
+      { id: 'thailand',  label: 'תאילנד',   icon: '🇹🇭' },
+      { id: 'japan',     label: 'יפן',       icon: '🇯🇵' },
+    ];
+
+    const SORT_OPTIONS = [
+      { id: 'date',   label: 'לפי תאריך' },
+      { id: 'amount', label: 'לפי סכום' },
+      { id: 'status', label: 'לפי סטטוס' },
+    ];
+
+    // ─── Sample Data ──────────────────────────────────
+    const DEFAULT_ITEMS = [
+      { id: 'i1',  title: 'טיסה לבנגקוק',           category: 'flight',     destination: 'thailand', date: '2026-07-10', amount: 2800, amountPaid: 2800, paymentStatus: 'paid',    notes: 'אל-על, יציאה 23:00',             confirmed: true },
+      { id: 'i2',  title: 'מלון בבנגקוק',            category: 'hotel',      destination: 'thailand', date: '2026-07-10', amount: 1600, amountPaid: 1600, paymentStatus: 'paid',    notes: 'ליד קאו סאן, עם בריכה על הגג',    confirmed: true },
+      { id: 'i3',  title: 'ארמון המלוכה',             category: 'attraction', destination: 'thailand', date: '2026-07-11', amount: 120,  amountPaid: 0,    paymentStatus: 'pending', notes: 'כניסה + מדריך בעברית',            confirmed: false },
+      { id: 'i4',  title: 'קורס בישול תאילנדי',       category: 'food',       destination: 'thailand', date: '2026-07-12', amount: 200,  amountPaid: 0,    paymentStatus: 'pending', notes: 'חצי יום, כולל סיור בשוק',          confirmed: false },
+      { id: 'i5',  title: 'טיסה פנימית לצ׳אנג מאי',  category: 'flight',     destination: 'thailand', date: '2026-07-14', amount: 450,  amountPaid: 450,  paymentStatus: 'paid',    notes: 'AirAsia, 1.5 שעות',               confirmed: true },
+      { id: 'i6',  title: 'מלון בצ׳אנג מאי',         category: 'hotel',      destination: 'thailand', date: '2026-07-14', amount: 900,  amountPaid: 500,  paymentStatus: 'partial', notes: '3 לילות, קרוב לעיר העתיקה',        confirmed: true },
+      { id: 'i7',  title: 'שמורת פילים',              category: 'attraction', destination: 'thailand', date: '2026-07-15', amount: 350,  amountPaid: 0,    paymentStatus: 'pending', notes: 'Elephant Nature Park — יום שלם',    confirmed: false },
+      { id: 'i8',  title: 'שוק לילה',                 category: 'food',       destination: 'thailand', date: '2026-07-16', amount: 150,  amountPaid: 0,    paymentStatus: 'pending', notes: 'Sunday Walking Street, אוכל רחוב', confirmed: false },
+      { id: 'i9',  title: 'טיסה בנגקוק → טוקיו',     category: 'flight',     destination: 'japan',    date: '2026-07-20', amount: 1200, amountPaid: 1200, paymentStatus: 'paid',    notes: 'Thai Airways, 6 שעות',             confirmed: true },
+      { id: 'i10', title: 'מלון בטוקיו — שינג׳וקו',  category: 'hotel',      destination: 'japan',    date: '2026-07-20', amount: 2400, amountPaid: 1200, paymentStatus: 'partial', notes: '4 לילות, נוף לעיר',                confirmed: true },
+      { id: 'i11', title: 'TeamLab Borderless',       category: 'attraction', destination: 'japan',    date: '2026-07-21', amount: 280,  amountPaid: 0,    paymentStatus: 'pending', notes: 'חובה להזמין מראש!',                confirmed: false },
+      { id: 'i12', title: 'שוק צוקיג׳י + אקיהברה',   category: 'food',       destination: 'japan',    date: '2026-07-22', amount: 200,  amountPaid: 0,    paymentStatus: 'pending', notes: 'סושי טרי בבוקר, אנימה אחה״צ',     confirmed: false },
+      { id: 'i13', title: 'שינקנסן לקיוטו',           category: 'transport',  destination: 'japan',    date: '2026-07-24', amount: 500,  amountPaid: 0,    paymentStatus: 'pending', notes: 'לבדוק אם JR Pass משתלם',          confirmed: false },
+      { id: 'i14', title: 'ריוקאן בקיוטו',            category: 'hotel',      destination: 'japan',    date: '2026-07-24', amount: 1800, amountPaid: 0,    paymentStatus: 'pending', notes: '3 לילות, כולל ארוחת ערב',          confirmed: false },
+      { id: 'i15', title: 'פושימי אינארי',            category: 'attraction', destination: 'japan',    date: '2026-07-25', amount: 0,    amountPaid: 0,    paymentStatus: 'paid',    notes: 'כניסה חופשית! לבוא מוקדם בבוקר',   confirmed: true },
+      { id: 'i16', title: 'יער הבמבוק ארשיאמה',      category: 'attraction', destination: 'japan',    date: '2026-07-25', amount: 0,    amountPaid: 0,    paymentStatus: 'paid',    notes: 'באותו יום אחרי פושימי',           confirmed: true },
+      { id: 'i17', title: 'טיסה הביתה',               category: 'flight',     destination: 'japan',    date: '2026-07-30', amount: 3200, amountPaid: 3200, paymentStatus: 'paid',    notes: 'טורקיש, עצירה באיסטנבול',          confirmed: true },
+    ];
+
+    // ─── Helpers ──────────────────────────────────────
+    const genId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    const formatDate = (d) => {
+      if (!d) return '';
+      const dt = new Date(d + 'T00:00:00');
+      const months = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+      return `${dt.getDate()} ${months[dt.getMonth()]}`;
+    };
+
+    const formatShortDate = (d) => {
+      if (!d) return '';
+      const dt = new Date(d + 'T00:00:00');
+      return `${dt.getDate()}.${dt.getMonth() + 1}`;
+    };
+
+    const formatCurrency = (n) => {
+      if (n === 0) return 'חינם';
+      return '₪' + n.toLocaleString('he-IL');
+    };
+
+    const getDayName = (d) => {
+      const days = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+      return 'יום ' + days[new Date(d + 'T00:00:00').getDay()];
+    };
+
+    // ─── useLocalStorage ──────────────────────────────
+    function useLocalStorage(key, fallback) {
+      const [val, setVal] = useState(() => {
+        try {
+          const stored = localStorage.getItem(key);
+          return stored ? JSON.parse(stored) : fallback;
+        } catch { return fallback; }
+      });
+      useEffect(() => {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }, [key, val]);
+      return [val, setVal];
+    }
+
+    // ─── Firebase Sync ────────────────────────────────
+    function useFirebaseSync(path, fallback) {
+      const [data, setData] = useState(() => {
+        try {
+          const cached = localStorage.getItem('gna-' + path);
+          return cached ? JSON.parse(cached) : fallback;
+        } catch { return fallback; }
+      });
+      const [syncStatus, setSyncStatus] = useState(__fb_ok ? 'connecting' : 'local');
+      const dataRef = useRef(data);
+      dataRef.current = data;
+
+      useEffect(() => {
+        if (!__fb_ok || !__fb_db) return;
+        const ref = __fb_db.ref(path);
+
+        // Listen for real-time changes
+        ref.on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val !== null) {
+            setData(val);
+            try { localStorage.setItem('gna-' + path, JSON.stringify(val)); } catch {}
+          }
+          setSyncStatus('synced');
+        }, () => setSyncStatus('error'));
+
+        // Connection status
+        const connRef = __fb_db.ref('.info/connected');
+        connRef.on('value', (snap) => {
+          setSyncStatus(snap.val() ? 'synced' : 'offline');
+        });
+
+        return () => { ref.off(); connRef.off(); };
+      }, [path]);
+
+      const updateData = useCallback((newData) => {
+        const value = typeof newData === 'function' ? newData(dataRef.current) : newData;
+        setData(value);
+        try { localStorage.setItem('gna-' + path, JSON.stringify(value)); } catch {}
+        if (__fb_ok && __fb_db) {
+          __fb_db.ref(path).set(value).then(() => setSyncStatus('synced')).catch(() => setSyncStatus('error'));
+        }
+      }, [path]);
+
+      return [data, updateData, syncStatus];
+    }
+
+    // ─── Sync Indicator ───────────────────────────────
+    function SyncBadge({ status }) {
+      const info = {
+        local:      { label: 'מצב לוקלי',  color: 'bg-warm-600',  dot: 'bg-warm-400' },
+        connecting: { label: 'מתחבר...',    color: 'bg-yellow-900/40', dot: 'bg-yellow-400 animate-pulse' },
+        synced:     { label: 'מסונכרן ✓',  color: 'bg-paid/10',   dot: 'bg-paid' },
+        offline:    { label: 'אופליין',     color: 'bg-orange-900/30', dot: 'bg-pending' },
+        error:      { label: 'שגיאה',       color: 'bg-red-900/30',   dot: 'bg-red-400' },
+      }[status] || { label: status, color: 'bg-warm-700', dot: 'bg-warm-400' };
+
+      return (
+        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium text-warm-300 ${info.color}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${info.dot}`} />
+          {info.label}
+        </div>
+      );
+    }
+
+    // ─── Toast ────────────────────────────────────────
+    function Toast({ message, onDone }) {
+      useEffect(() => { const t = setTimeout(onDone, 2200); return () => clearTimeout(t); }, []);
+      return (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 toast-enter">
+          <div className="bg-warm-700 text-warm-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-medium border border-warm-600">
+            {message}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Hero ─────────────────────────────────────────
+    function Hero() {
+      const emojis = ['✈️', '🌴', '⛩️', '🐘', '🌸', '🏯', '🍜', '🌊'];
+      return (
+        <div className="relative overflow-hidden bg-gradient-to-bl from-warm-900 via-warm-950 to-warm-900 pt-4 pb-6 px-5"
+             style={{ borderBottom: '1px solid rgba(240,160,48,0.15)' }}>
+          {/* Warm glow */}
+          <div className="absolute top-0 left-1/4 w-64 h-32 bg-gold-500/8 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-48 h-24 bg-orange-500/5 rounded-full blur-3xl" />
+
+          {/* Floating emojis */}
+          {emojis.map((e, i) => (
+            <span key={i} className="float-emoji"
+              style={{
+                left: `${8 + i * 12}%`,
+                bottom: '10%',
+                animationDuration: `${3 + i * 0.7}s`,
+                animationDelay: `${i * 0.5}s`,
+                fontSize: `${1.1 + (i % 3) * 0.3}rem`,
+              }}>
+              {e}
+            </span>
+          ))}
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-1">
+              <span className="text-3xl">🌏</span>
+              <div>
+                <h1 className="text-xl font-bold text-warm-50 leading-tight">הטיול של גיא ואגם</h1>
+                <p className="text-warm-400 text-sm mt-0.5">תאילנד 🇹🇭 → יפן 🇯🇵 &nbsp;|&nbsp; יולי 2026</p>
+              </div>
+            </div>
+            <p className="text-warm-500 text-xs mt-2 mr-11">יאללה, מסדרים את הכל ✨</p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Budget Bar ───────────────────────────────────
+    function BudgetBar({ items, filter, setFilter }) {
+      const data = useMemo(() => {
+        const f = filter === 'all' ? items : items.filter(i => i.destination === filter);
+        const total = f.reduce((s, i) => s + i.amount, 0);
+        const paid = f.reduce((s, i) => s + i.amountPaid, 0);
+        return { total, paid, pending: total - paid, pct: total > 0 ? (paid / total) * 100 : 0 };
+      }, [items, filter]);
+
+      const filters = [
+        { id: 'all', label: 'הכל' },
+        { id: 'thailand', label: '🇹🇭' },
+        { id: 'japan', label: '🇯🇵' },
+      ];
+
+      return (
+        <div className="mx-4 mt-4 p-4 rounded-2xl bg-warm-800/80 border border-warm-700/50">
+          {/* Filter pills */}
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-warm-400 text-xs font-medium">תקציב</span>
+            <div className="flex gap-1">
+              {filters.map(f => (
+                <button key={f.id} onClick={() => setFilter(f.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                    filter === f.id
+                      ? 'bg-gold-500/20 text-gold-400 border border-gold-500/30'
+                      : 'text-warm-500 hover:text-warm-300 border border-transparent'
+                  }`}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Total */}
+          <div className="flex items-baseline justify-between mb-2">
+            <span className="text-2xl font-bold text-warm-50">{formatCurrency(data.total)}</span>
+            <span className="text-warm-500 text-xs">{Math.round(data.pct)}% שולם</span>
+          </div>
+
+          {/* Progress bar */}
+          <div className="h-3 bg-warm-900 rounded-full overflow-hidden mb-3">
+            <div className="budget-fill h-full rounded-full bg-gradient-to-l from-gold-400 to-gold-600"
+                 style={{ width: `${data.pct}%` }} />
+          </div>
+
+          {/* Breakdown */}
+          <div className="flex gap-4 text-xs">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-paid" />
+              <span className="text-warm-400">שולם</span>
+              <span className="text-warm-200 font-medium">{formatCurrency(data.paid)}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-pending" />
+              <span className="text-warm-400">ממתין</span>
+              <span className="text-warm-200 font-medium">{formatCurrency(data.pending)}</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Tab Bar ──────────────────────────────────────
+    function TabBar({ active, setActive }) {
+      const scrollRef = useRef(null);
+      return (
+        <div className="mt-4 px-4">
+          <div ref={scrollRef} className="flex gap-1 overflow-x-auto pb-2 scrollbar-hide"
+               style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            {TABS.map(tab => (
+              <button key={tab.id} onClick={() => setActive(tab.id)}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${
+                  active === tab.id
+                    ? 'bg-gold-500/15 text-gold-400 border border-gold-500/25 tab-active'
+                    : 'text-warm-500 hover:text-warm-300 border border-transparent hover:bg-warm-800/50'
+                }`}>
+                <span className="text-base">{tab.icon}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Search & Sort ────────────────────────────────
+    function SearchSort({ search, setSearch, sortBy, setSortBy }) {
+      return (
+        <div className="flex gap-2 px-4 mt-3">
+          <div className="flex-1 relative">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-warm-500 text-sm">🔍</span>
+            <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+              placeholder="חיפוש..."
+              className="w-full bg-warm-800/60 border border-warm-700/40 rounded-xl py-2.5 pr-9 pl-3 text-sm text-warm-100 placeholder:text-warm-600 focus:outline-none focus:border-gold-500/40 focus:ring-1 focus:ring-gold-500/20 transition" />
+            {search && (
+              <button onClick={() => setSearch('')}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-warm-500 hover:text-warm-300 text-xs">
+                ✕
+              </button>
+            )}
+          </div>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)}
+            className="bg-warm-800/60 border border-warm-700/40 rounded-xl px-3 py-2.5 text-sm text-warm-300 focus:outline-none focus:border-gold-500/40 appearance-none cursor-pointer"
+            style={{ backgroundImage: 'none' }}>
+            {SORT_OPTIONS.map(o => (
+              <option key={o.id} value={o.id}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+
+    // ─── Item Card ────────────────────────────────────
+    function ItemCard({ item, index, onEdit, onDelete }) {
+      const cat = CATEGORIES[item.category];
+      const dest = DESTINATIONS[item.destination];
+      const status = STATUS_MAP[item.paymentStatus];
+
+      return (
+        <div className={`card-enter card-hover rounded-2xl bg-warm-800/70 border border-warm-700/40 overflow-hidden ${dest.border}`}
+             style={{
+               animationDelay: `${index * 0.04}s`,
+               borderRightWidth: '3px',
+             }}>
+          <div className="p-4">
+            {/* Top row: category icon + title + status */}
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                <span className={`w-10 h-10 rounded-xl ${cat.bg} ${cat.border} border flex items-center justify-center text-lg shrink-0`}>
+                  {cat.icon}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-warm-50 truncate">{item.title}</h3>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-warm-500 text-xs">{formatDate(item.date)}</span>
+                    <span className="text-warm-700 text-xs">•</span>
+                    <span className="text-warm-500 text-xs">{getDayName(item.date)}</span>
+                  </div>
+                </div>
+              </div>
+              <span className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium ${status.bg} ${status.color} ${
+                item.paymentStatus === 'pending' ? 'pending-pulse' : ''
+              }`}>
+                {status.label}
+              </span>
+            </div>
+
+            {/* Amount */}
+            <div className="flex items-center gap-2 mr-12 mb-2">
+              <span className="text-warm-100 text-sm font-bold">{formatCurrency(item.amount)}</span>
+              {item.paymentStatus === 'partial' && (
+                <span className="text-warm-500 text-xs">(שולם {formatCurrency(item.amountPaid)})</span>
+              )}
+            </div>
+
+            {/* Notes */}
+            {item.notes && (
+              <p className="text-warm-500 text-xs mr-12 mb-2 leading-relaxed">{item.notes}</p>
+            )}
+
+            {/* Bottom row: destination + confirmed + actions */}
+            <div className="flex items-center justify-between mr-12">
+              <div className="flex items-center gap-2">
+                <span className={`text-xs px-2 py-0.5 rounded-md ${dest.bg} ${dest.color}`}>
+                  {dest.flag} {dest.label}
+                </span>
+                {item.confirmed && (
+                  <span className="text-xs text-paid/80 flex items-center gap-0.5">
+                    <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
+                    </svg>
+                    מאושר
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-1">
+                <button onClick={() => onEdit(item)}
+                  className="w-8 h-8 rounded-lg bg-warm-700/50 hover:bg-warm-600/50 flex items-center justify-center text-warm-400 hover:text-gold-400 transition text-sm">
+                  ✏️
+                </button>
+                <button onClick={() => onDelete(item)}
+                  className="w-8 h-8 rounded-lg bg-warm-700/50 hover:bg-red-900/30 flex items-center justify-center text-warm-400 hover:text-red-400 transition text-sm">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Timeline Group ───────────────────────────────
+    function TimelineGroup({ date, items, onEdit, onDelete, baseIndex }) {
+      return (
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-2 px-1">
+            <div className="w-2.5 h-2.5 rounded-full bg-gold-500/60 border-2 border-gold-500/30" />
+            <span className="text-sm font-semibold text-gold-400">{formatDate(date)}</span>
+            <span className="text-xs text-warm-600">{getDayName(date)}</span>
+            <div className="flex-1 h-px bg-warm-700/30" />
+          </div>
+          <div className="flex flex-col gap-2 mr-3 border-r border-warm-700/20 pr-4">
+            {items.map((item, i) => (
+              <ItemCard key={item.id} item={item} index={baseIndex + i} onEdit={onEdit} onDelete={onDelete} />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Edit Modal ───────────────────────────────────
+    function EditModal({ item, onSave, onClose, isNew }) {
+      const [form, setForm] = useState(item || {
+        title: '', category: 'attraction', destination: 'thailand',
+        date: '2026-07-15', amount: 0, amountPaid: 0,
+        paymentStatus: 'pending', notes: '', confirmed: false,
+      });
+
+      const update = (k, v) => setForm(prev => {
+        const next = { ...prev, [k]: v };
+        // Auto-set payment status
+        if (k === 'amountPaid' || k === 'amount') {
+          const amt = k === 'amount' ? v : prev.amount;
+          const paid = k === 'amountPaid' ? v : prev.amountPaid;
+          if (paid >= amt && amt > 0) next.paymentStatus = 'paid';
+          else if (paid > 0) next.paymentStatus = 'partial';
+          else next.paymentStatus = 'pending';
+        }
+        if (k === 'paymentStatus') {
+          if (v === 'paid') next.amountPaid = next.amount;
+          else if (v === 'pending') next.amountPaid = 0;
+        }
+        return next;
+      });
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!form.title.trim()) return;
+        onSave({ ...form, amount: Number(form.amount), amountPaid: Number(form.amountPaid) });
+      };
+
+      return (
+        <div className="fixed inset-0 z-40 modal-backdrop bg-black/60 flex items-end sm:items-center justify-center"
+             onClick={onClose}>
+          <div className="modal-sheet w-full max-w-lg bg-warm-800 rounded-t-3xl sm:rounded-3xl border border-warm-700/50 max-h-[85dvh] overflow-y-auto"
+               onClick={e => e.stopPropagation()}>
+            {/* Drag handle */}
+            <div className="flex justify-center pt-3 pb-1 sm:hidden">
+              <div className="w-10 h-1 rounded-full bg-warm-600" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+              <h2 className="text-lg font-bold text-warm-50 mb-1">
+                {isNew ? '➕ פריט חדש' : '✏️ עריכת פריט'}
+              </h2>
+
+              {/* Title */}
+              <div>
+                <label className="text-xs text-warm-400 mb-1 block">שם</label>
+                <input type="text" value={form.title} onChange={e => update('title', e.target.value)}
+                  className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40" autoFocus />
+              </div>
+
+              {/* Category + Destination */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-warm-400 mb-1 block">קטגוריה</label>
+                  <select value={form.category} onChange={e => update('category', e.target.value)}
+                    className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40">
+                    {Object.entries(CATEGORIES).map(([k, v]) => (
+                      <option key={k} value={k}>{v.icon} {v.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-warm-400 mb-1 block">יעד</label>
+                  <select value={form.destination} onChange={e => update('destination', e.target.value)}
+                    className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40">
+                    {Object.entries(DESTINATIONS).map(([k, v]) => (
+                      <option key={k} value={k}>{v.flag} {v.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Date */}
+              <div>
+                <label className="text-xs text-warm-400 mb-1 block">תאריך</label>
+                <input type="date" value={form.date} onChange={e => update('date', e.target.value)}
+                  className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40" />
+              </div>
+
+              {/* Amount + Paid */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-warm-400 mb-1 block">סכום (₪)</label>
+                  <input type="number" value={form.amount} onChange={e => update('amount', e.target.value)}
+                    className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40" min="0" />
+                </div>
+                <div>
+                  <label className="text-xs text-warm-400 mb-1 block">שולם (₪)</label>
+                  <input type="number" value={form.amountPaid} onChange={e => update('amountPaid', e.target.value)}
+                    className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40" min="0" />
+                </div>
+              </div>
+
+              {/* Payment status */}
+              <div>
+                <label className="text-xs text-warm-400 mb-1 block">סטטוס תשלום</label>
+                <div className="flex gap-2">
+                  {Object.entries(STATUS_MAP).map(([k, v]) => (
+                    <button key={k} type="button" onClick={() => update('paymentStatus', k)}
+                      className={`flex-1 py-2 rounded-xl text-xs font-medium border transition ${
+                        form.paymentStatus === k
+                          ? `${v.bg} ${v.color} border-current`
+                          : 'border-warm-700/40 text-warm-500 hover:text-warm-300'
+                      }`}>
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="text-xs text-warm-400 mb-1 block">הערות</label>
+                <textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={2}
+                  className="w-full bg-warm-900/80 border border-warm-700/40 rounded-xl py-2.5 px-3 text-sm text-warm-100 focus:outline-none focus:border-gold-500/40 resize-none" />
+              </div>
+
+              {/* Confirmed */}
+              <label className="flex items-center gap-3 cursor-pointer">
+                <div className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition ${
+                  form.confirmed ? 'bg-paid/20 border-paid text-paid' : 'border-warm-600'
+                }`} onClick={() => update('confirmed', !form.confirmed)}>
+                  {form.confirmed && (
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
+                    </svg>
+                  )}
+                </div>
+                <span className="text-sm text-warm-300">הזמנה מאושרת</span>
+              </label>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-2">
+                <button type="submit"
+                  className="flex-1 bg-gold-500 hover:bg-gold-600 text-warm-950 font-bold py-3 rounded-xl transition text-sm">
+                  {isNew ? 'הוסף' : 'שמור'}
+                </button>
+                <button type="button" onClick={onClose}
+                  className="flex-1 bg-warm-700/50 hover:bg-warm-600/50 text-warm-300 font-medium py-3 rounded-xl transition text-sm">
+                  ביטול
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Delete Confirm ───────────────────────────────
+    function DeleteConfirm({ item, onConfirm, onCancel }) {
+      return (
+        <div className="fixed inset-0 z-50 modal-backdrop bg-black/60 flex items-center justify-center px-6"
+             onClick={onCancel}>
+          <div className="modal-sheet bg-warm-800 rounded-2xl border border-warm-700/50 p-6 max-w-sm w-full text-center"
+               onClick={e => e.stopPropagation()}>
+            <span className="text-4xl mb-3 block">🗑️</span>
+            <h3 className="text-lg font-bold text-warm-50 mb-1">למחוק?</h3>
+            <p className="text-warm-400 text-sm mb-5">"{item.title}" יימחק לצמיתות</p>
+            <div className="flex gap-3">
+              <button onClick={onConfirm}
+                className="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 font-bold py-2.5 rounded-xl transition text-sm border border-red-500/30">
+                מחק
+              </button>
+              <button onClick={onCancel}
+                className="flex-1 bg-warm-700/50 hover:bg-warm-600/50 text-warm-300 font-medium py-2.5 rounded-xl transition text-sm">
+                ביטול
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Export / Import ──────────────────────────────
+    function DataTools({ items, setItems, setToast }) {
+      const [open, setOpen] = useState(false);
+      const fileRef = useRef(null);
+
+      const handleExport = () => {
+        const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'guy-agam-trip.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        setToast('הנתונים יוצאו בהצלחה 📁');
+        setOpen(false);
+      };
+
+      const handleImport = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (Array.isArray(data)) {
+              setItems(data);
+              setToast('הנתונים נטענו בהצלחה ✅');
+            }
+          } catch {
+            setToast('שגיאה בקריאת הקובץ ❌');
+          }
+          setOpen(false);
+        };
+        reader.readAsText(file);
+      };
+
+      const handleReset = () => {
+        if (confirm('לאפס להגדרות ברירת מחדל? כל השינויים יימחקו')) {
+          setItems(DEFAULT_ITEMS);
+          setToast('הנתונים אופסו 🔄');
+          setOpen(false);
+        }
+      };
+
+      if (!open) {
+        return (
+          <button onClick={() => setOpen(true)}
+            className="mx-4 mt-3 w-[calc(100%-2rem)] py-2 text-xs text-warm-600 hover:text-warm-400 transition text-center">
+            ⚙️ ייצוא / ייבוא נתונים
+          </button>
+        );
+      }
+
+      return (
+        <div className="mx-4 mt-3 p-3 rounded-xl bg-warm-800/50 border border-warm-700/30 space-y-2">
+          <div className="flex gap-2">
+            <button onClick={handleExport}
+              className="flex-1 py-2 rounded-lg bg-warm-700/50 hover:bg-warm-600/50 text-warm-300 text-xs font-medium transition">
+              📤 ייצוא
+            </button>
+            <button onClick={() => fileRef.current?.click()}
+              className="flex-1 py-2 rounded-lg bg-warm-700/50 hover:bg-warm-600/50 text-warm-300 text-xs font-medium transition">
+              📥 ייבוא
+            </button>
+            <button onClick={handleReset}
+              className="flex-1 py-2 rounded-lg bg-warm-700/50 hover:bg-red-900/20 text-warm-300 hover:text-red-400 text-xs font-medium transition">
+              🔄 איפוס
+            </button>
+          </div>
+          <button onClick={() => setOpen(false)} className="w-full text-xs text-warm-600 hover:text-warm-400 py-1">סגור</button>
+          <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
+        </div>
+      );
+    }
+
+    // ─── Empty State ──────────────────────────────────
+    function EmptyState({ tab }) {
+      const messages = {
+        all: 'אין פריטים עדיין, הוסיפו את הראשון! 🌴',
+        timeline: 'אין אירועים בציר הזמן 📅',
+        payments: 'הכל שולם! אתם מוכנים לטיול 🎉',
+        thailand: 'אין פריטים לתאילנד עדיין 🐘',
+        japan: 'אין פריטים ליפן עדיין ⛩️',
+      };
+      return (
+        <div className="text-center py-16 px-6">
+          <span className="text-5xl mb-4 block">
+            {tab === 'payments' ? '🎉' : '🏖️'}
+          </span>
+          <p className="text-warm-500 text-sm">{messages[tab]}</p>
+        </div>
+      );
+    }
+
+    // ─── Stats Row ────────────────────────────────────
+    function StatsRow({ items }) {
+      const stats = useMemo(() => {
+        const confirmed = items.filter(i => i.confirmed).length;
+        const total = items.length;
+        const daysSet = new Set(items.map(i => i.date));
+        return { confirmed, total, days: daysSet.size };
+      }, [items]);
+
+      return (
+        <div className="flex gap-3 px-4 mt-3">
+          <div className="flex-1 bg-warm-800/50 rounded-xl p-3 text-center border border-warm-700/30">
+            <div className="text-lg font-bold text-warm-100">{stats.total}</div>
+            <div className="text-xs text-warm-500">פריטים</div>
+          </div>
+          <div className="flex-1 bg-warm-800/50 rounded-xl p-3 text-center border border-warm-700/30">
+            <div className="text-lg font-bold text-paid">{stats.confirmed}</div>
+            <div className="text-xs text-warm-500">מאושרים</div>
+          </div>
+          <div className="flex-1 bg-warm-800/50 rounded-xl p-3 text-center border border-warm-700/30">
+            <div className="text-lg font-bold text-gold-400">{stats.days}</div>
+            <div className="text-xs text-warm-500">ימים</div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── App ──────────────────────────────────────────
+    function App() {
+      const [items, setItems, syncStatus] = useFirebaseSync('trip-items', DEFAULT_ITEMS);
+      const [activeTab, setActiveTab] = useState('all');
+      const [search, setSearch] = useState('');
+      const [sortBy, setSortBy] = useState('date');
+      const [budgetFilter, setBudgetFilter] = useState('all');
+      const [editing, setEditing] = useState(null);
+      const [adding, setAdding] = useState(false);
+      const [deleting, setDeleting] = useState(null);
+      const [toast, setToast] = useState('');
+
+      // Filtered & sorted items
+      const filtered = useMemo(() => {
+        let list = [...items];
+
+        // Tab filter
+        if (activeTab === 'payments') list = list.filter(i => i.paymentStatus !== 'paid');
+        else if (activeTab === 'thailand') list = list.filter(i => i.destination === 'thailand');
+        else if (activeTab === 'japan') list = list.filter(i => i.destination === 'japan');
+
+        // Search
+        if (search) {
+          const q = search.toLowerCase();
+          list = list.filter(i =>
+            i.title.toLowerCase().includes(q) ||
+            i.notes.toLowerCase().includes(q) ||
+            CATEGORIES[i.category]?.label.includes(q)
+          );
+        }
+
+        // Sort
+        if (sortBy === 'date') list.sort((a, b) => a.date.localeCompare(b.date));
+        else if (sortBy === 'amount') list.sort((a, b) => b.amount - a.amount);
+        else if (sortBy === 'status') {
+          const order = { pending: 0, partial: 1, paid: 2 };
+          list.sort((a, b) => order[a.paymentStatus] - order[b.paymentStatus]);
+        }
+
+        return list;
+      }, [items, activeTab, search, sortBy]);
+
+      // Group by date for timeline view
+      const grouped = useMemo(() => {
+        if (activeTab !== 'timeline') return null;
+        const groups = {};
+        filtered.forEach(item => {
+          if (!groups[item.date]) groups[item.date] = [];
+          groups[item.date].push(item);
+        });
+        return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+      }, [filtered, activeTab]);
+
+      // CRUD
+      const handleSave = (item) => {
+        if (editing) {
+          setItems(prev => prev.map(i => i.id === item.id ? item : i));
+          setToast('עודכן בהצלחה ✏️');
+        } else {
+          setItems(prev => [...prev, { ...item, id: genId() }]);
+          setToast('נוסף בהצלחה ✨');
+        }
+        setEditing(null);
+        setAdding(false);
+      };
+
+      const handleDelete = () => {
+        if (deleting) {
+          setItems(prev => prev.filter(i => i.id !== deleting.id));
+          setToast('נמחק 🗑️');
+          setDeleting(null);
+        }
+      };
+
+      // Count for tab badges
+      const pendingCount = items.filter(i => i.paymentStatus !== 'paid').length;
+
+      return (
+        <div className="min-h-screen pb-24">
+          <Hero />
+          <div className="flex justify-center mt-2"><SyncBadge status={syncStatus} /></div>
+          <BudgetBar items={items} filter={budgetFilter} setFilter={setBudgetFilter} />
+          <StatsRow items={items} />
+          <TabBar active={activeTab} setActive={setActiveTab} />
+          <SearchSort search={search} setSearch={setSearch} sortBy={sortBy} setSortBy={setSortBy} />
+
+          {/* Item count */}
+          <div className="px-5 mt-3 mb-2 flex items-center justify-between">
+            <span className="text-xs text-warm-600">
+              {filtered.length} פריטים
+              {activeTab === 'payments' && ` (${pendingCount} ממתינים)`}
+            </span>
+          </div>
+
+          {/* Items */}
+          <div className="px-4">
+            {filtered.length === 0 ? (
+              <EmptyState tab={activeTab} />
+            ) : activeTab === 'timeline' && grouped ? (
+              <div className="space-y-2">
+                {(() => {
+                  let idx = 0;
+                  return grouped.map(([date, groupItems]) => {
+                    const comp = (
+                      <TimelineGroup
+                        key={date}
+                        date={date}
+                        items={groupItems}
+                        baseIndex={idx}
+                        onEdit={setEditing}
+                        onDelete={setDeleting}
+                      />
+                    );
+                    idx += groupItems.length;
+                    return comp;
+                  });
+                })()}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map((item, i) => (
+                  <ItemCard key={item.id} item={item} index={i} onEdit={setEditing} onDelete={setDeleting} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <DataTools items={items} setItems={setItems} setToast={setToast} />
+
+          {/* Spacer for FAB */}
+          <div className="h-20" />
+
+          {/* FAB */}
+          <button onClick={() => setAdding(true)}
+            className="fab-pulse fixed bottom-6 left-1/2 -translate-x-1/2 w-14 h-14 rounded-2xl bg-gold-500 hover:bg-gold-600 text-warm-950 flex items-center justify-center text-2xl font-bold shadow-lg transition z-30"
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            +
+          </button>
+
+          {/* Modals */}
+          {(editing || adding) && (
+            <EditModal
+              item={editing}
+              isNew={adding}
+              onSave={handleSave}
+              onClose={() => { setEditing(null); setAdding(false); }}
+            />
+          )}
+          {deleting && (
+            <DeleteConfirm
+              item={deleting}
+              onConfirm={handleDelete}
+              onCancel={() => setDeleting(null)}
+            />
+          )}
+
+          {/* Toast */}
+          {toast && <Toast message={toast} onDone={() => setToast('')} />}
+        </div>
+      );
+    }
+
+    // ─── Mount ────────────────────────────────────────
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+    // ─── Register Service Worker ──────────────────────
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
